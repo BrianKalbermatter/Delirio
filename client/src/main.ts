@@ -60,6 +60,7 @@ import { PLAYER_BAR_HEIGHT, PlayerBar } from "./infrastructure/render/player-bar
 import { Blood } from "./infrastructure/render/blood";
 import { Dust } from "./infrastructure/render/dust";
 import { clearProgress, loadProgress, saveProgress } from "./infrastructure/storage/progress-store";
+import { characterIdFor, clearPlayerName } from "./infrastructure/storage/player-store";
 import { clearWorld, type FloorItem, loadWorld, type SavedItem, type SavedWorld, saveWorld } from "./infrastructure/storage/world-store";
 import { LevelAura } from "./infrastructure/render/level-aura";
 import { LevelWave } from "./infrastructure/render/level-wave";
@@ -88,6 +89,7 @@ import { MapBook } from "./infrastructure/ui/map-book";
 import { type Mark, Minimap, playerHead } from "./infrastructure/ui/minimap";
 import { ShrineMenu } from "./infrastructure/ui/shrine-menu";
 import { PauseMenu } from "./infrastructure/ui/pause-menu";
+import { askPlayerName } from "./infrastructure/ui/login-screen";
 import { GroundCover, WEATHER_KINDS, Weather, type WeatherKind, type WeatherNow } from "./domain/weather";
 import { Front, WeatherAir, WeatherGround, WeatherSky, type View as SkyView } from "./infrastructure/render/weather";
 import {
@@ -263,6 +265,9 @@ const DEATH_BANNER_MS = 3000;
 const gameEl = document.getElementById("game")!;
 const panelEl = document.getElementById("panel")!;
 
+// Who plays: asked once (a name, no password) and kept in this browser.
+const playerName = await askPlayerName(gameEl);
+
 // Pixel art: nearest-neighbour sampling for every texture, no antialiasing,
 // one texture pixel per canvas pixel, positions snapped to whole pixels. The
 // game loop below renders by hand, so the app's own ticker never starts.
@@ -425,9 +430,9 @@ const spearFlashSheet = await loadSpriteSheet(`${BASE}sprites/lanza_brillo`);
 const spearTip: Record<Direction, [number, number]> = await (await fetch(`${BASE}sprites/lanza_punta.json`)).json();
 const sheets = new Map<string, SpriteSheet>(assetNames.map((name, i) => [name, assetSheets[i]]));
 
-// The character being played (only one for now): its level and experience
+// The character being played, one per player name: its level and experience
 // come back from this browser and are saved there as they change.
-const CHARACTER_ID = "personaje_3";
+const CHARACTER_ID = characterIdFor(playerName);
 // Where it was left (a reload picks the game up there), or null: a new game.
 const savedWorld = loadWorld(CHARACTER_ID);
 // The maze comes from C: a random seed each new game (shown in the panel, so
@@ -885,6 +890,12 @@ const pauseMenu = new PauseMenu(
     clearWorld(CHARACTER_ID);
     clearProgress(CHARACTER_ID);
     startingOver = true; // or pagehide (or a level change) would save this game again
+    location.reload();
+  },
+  playerName,
+  () => {
+    // Back to the name screen; pagehide keeps this player's game saved.
+    clearPlayerName();
     location.reload();
   },
 );

@@ -14,14 +14,18 @@ export class PauseMenu {
     root: HTMLElement,
     onResume: (x: number, y: number) => Promise<void>,
     onNewGame: () => void,
+    playerName: string,
+    onChangePlayer: () => void,
   ) {
     this.el = document.createElement("div");
     this.el.className = "pause";
     this.el.innerHTML = `
       <div class="pause-box">
         <h1 class="pause-title"></h1>
+        <p class="pause-player">Playing as <strong></strong></p>
         <button class="pause-resume" type="button">Play</button>
         <button class="pause-new" type="button">New game</button>
+        <button class="pause-new pause-change" type="button">Change player</button>
         <p class="pause-help">Left click: move · Esc: this menu</p>
         <p class="pause-options">Options: coming soon</p>
         <p class="pause-error" role="alert"></p>
@@ -45,6 +49,11 @@ export class PauseMenu {
     this.el.querySelector<HTMLButtonElement>(".pause-new")!.addEventListener("click", (e) => {
       if (e.detail === 0) return; // only real clicks, like Resume
       if (confirm("Start a new game from zero? Level, skills, what you carry and the maze are all lost.")) onNewGame();
+    });
+    this.el.querySelector(".pause-player strong")!.textContent = playerName;
+    this.el.querySelector<HTMLButtonElement>(".pause-change")!.addEventListener("click", (e) => {
+      if (e.detail === 0) return; // only real clicks, like Resume
+      onChangePlayer();
     });
     root.appendChild(this.el);
     this.show(true);
